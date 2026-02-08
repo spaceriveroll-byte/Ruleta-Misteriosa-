@@ -1,0 +1,396 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta Misteriosa - Legión del Respawn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f0518; /* Color de respaldo */
+            
+            /* --- FONDO KUROMI PIXEL --- */
+            /* Reemplaza esta URL si quieres otra imagen */
+            background-image: url('https://i.pinimg.com/736x/02/b8/2f/02b82f5030382b03d4c813066974121c.png');
+            background-repeat: repeat; /* Hace que la imagen se repita como un patrón */
+            background-size: 300px; /* Ajusta el tamaño del patrón pixelado */
+            background-attachment: fixed; /* El fondo se queda quieto al hacer scroll */
+            
+            font-family: 'Fredoka', sans-serif;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- Capa de superposición morada --- */
+        /* Esto oscurece el fondo pixelado para que se lea bien el texto */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Degradado radial para dar foco al centro */
+            background: radial-gradient(circle at center, rgba(26, 11, 46, 0.7), rgba(0, 0, 0, 0.9));
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- TÍTULO NEÓN MORADO --- */
+        h1 {
+            font-family: 'Shrikhand', cursive;
+            font-size: 4rem;
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 5px;
+            background: linear-gradient(90deg, #ff00cc, #bd00ff, #6a00ff, #ff00cc);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: neonFlow 3s linear infinite;
+            filter: drop-shadow(0 0 5px rgba(255, 0, 204, 0.8))
+                    drop-shadow(0 0 15px rgba(189, 0, 255, 0.6));
+            z-index: 2;
+        }
+
+        @keyframes neonFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #d8b4fe;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #bd00ff;
+            z-index: 2;
+        }
+
+        /* --- BOTONES DE MODALIDAD --- */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .mode-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-btn:hover { transform: scale(1.05); }
+        .mode-btn.active { 
+            transform: scale(1.1); 
+            border: 2px solid white;
+        }
+
+        .btn-bronze { 
+            background: linear-gradient(45deg, #cd7f32, #8c5a2b); 
+            color: white; 
+            box-shadow: 0 0 15px rgba(205, 127, 50, 0.4); 
+        }
+        .btn-emerald { 
+            background: linear-gradient(45deg, #00ff88, #00cc6a); 
+            color: #0d361e; 
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.4); 
+        }
+        .btn-diamond { 
+            background: linear-gradient(45deg, #00d2ff, #9900ff);
+            color: white; 
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.4); 
+        }
+
+        /* --- CONTENEDOR DE LA RULETA --- */
+        .wheel-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin-bottom: 30px;
+            z-index: 2;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 60px;
+            background: linear-gradient(to bottom, #ff00cc, #9900ff);
+            clip-path: polygon(100% 0, 50% 100%, 0 0);
+            z-index: 10;
+            filter: drop-shadow(0 0 10px #ff00cc);
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #2e0249;
+            box-shadow: 0 0 30px #bd00ff, inset 0 0 20px #000;
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: conic-gradient(
+                #240046 0deg 45deg,
+                #3c096c 45deg 90deg,
+                #240046 90deg 135deg,
+                #3c096c 135deg 180deg,
+                #240046 180deg 225deg,
+                #3c096c 225deg 270deg,
+                #240046 270deg 315deg,
+                #3c096c 315deg 360deg
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wheel::after {
+            content: "?";
+            position: absolute;
+            font-size: 8rem;
+            color: rgba(255, 255, 255, 0.1);
+            font-family: 'Shrikhand', cursive;
+            text-shadow: 0 0 20px #bd00ff;
+        }
+
+        #spinBtn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff, #e0b0ff);
+            border: 4px solid #4b0082;
+            font-weight: 900;
+            color: #4b0082;
+            cursor: pointer;
+            z-index: 5;
+            font-size: 1.2rem;
+            box-shadow: 0 0 25px rgba(189, 0, 255, 0.6);
+            transition: all 0.2s;
+        }
+        
+        #spinBtn:hover {
+            box-shadow: 0 0 40px rgba(189, 0, 255, 1);
+            background: #fff;
+        }
+        
+        #spinBtn:disabled {
+            background: #333;
+            color: #666;
+            border-color: #444;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* --- DISPLAY DE RESULTADO --- */
+        .result-box {
+            background: rgba(20, 0, 40, 0.95);
+            border: 2px solid #bd00ff;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            min-width: 320px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 30px rgba(189, 0, 255, 0.3);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+            z-index: 2;
+            margin-bottom: 50px;
+        }
+
+        .result-box.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .prize-name {
+            font-size: 2rem;
+            font-family: 'Shrikhand', cursive;
+            color: #fff;
+            margin-top: 10px;
+            text-shadow: 0 0 10px #00ffcc;
+            letter-spacing: 1px;
+        }
+
+        .ticket-img {
+            width: 120px;
+            margin-top: 15px;
+            filter: drop-shadow(0 0 10px gold);
+            animation: float 3s ease-in-out infinite;
+            display: none;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* Se eliminaron los estilos de .sanrio-container y .sanrio-char */
+        
+    </style>
+</head>
+<body>
+
+    <h1>Ruleta Misteriosa</h1>
+    <div class="subtitle">Hecho por: Legión del Respawn</div>
+
+    <div class="controls">
+        <button class="mode-btn btn-bronze" onclick="setMode('bronze')">Bronce</button>
+        <button class="mode-btn btn-emerald" onclick="setMode('emerald')">Esmeralda</button>
+        <button class="mode-btn btn-diamond" onclick="setMode('diamond')">Diamante</button>
+    </div>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <button id="spinBtn" onclick="spinWheel()">GIRAR</button>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <span style="font-size: 1.1rem; color: #e0b0ff; text-transform: uppercase;">¡Has desbloqueado!</span>
+        <div class="prize-name" id="prizeText">...</div>
+        <img src="https://cdn-icons-png.flaticon.com/512/550/550699.png" class="ticket-img" id="ticketImg" alt="Golden Ticket">
+    </div>
+
+    <script>
+        const rewards = {
+            bronze: [
+                "1000 Score", "1000 Points", "1000 Cutecoins", "Sticky", "Color Arcoiris"
+            ],
+            emerald: [
+                "1500 Score", "1500 Points", "1500 Cutecoins", "Sticky", "Beicon", "Sonido Custom"
+            ],
+            diamond: [
+                "TICKET EVENTO", "Rol Diamante", "1 Tiro Bronce", "Beicon", "Canal de Voz Custom", "2500 Score", "2500 Points", "2500 Cutecoins"
+            ]
+        };
+
+        let currentMode = '';
+        let currentPrizes = [];
+        let wheelRotation = 0;
+
+        const wheel = document.getElementById('wheel');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultBox = document.getElementById('resultBox');
+        const prizeText = document.getElementById('prizeText');
+        const ticketImg = document.getElementById('ticketImg');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        // Se eliminó la referencia a sanrioLayer
+
+        function setMode(mode) {
+            currentMode = mode;
+            currentPrizes = rewards[mode];
+            
+            modeButtons.forEach(btn => btn.classList.remove('active'));
+            if(mode === 'bronze') document.querySelector('.btn-bronze').classList.add('active');
+            if(mode === 'emerald') document.querySelector('.btn-emerald').classList.add('active');
+            if(mode === 'diamond') document.querySelector('.btn-diamond').classList.add('active');
+
+            resultBox.classList.remove('show');
+            ticketImg.style.display = 'none';
+            // Se eliminó el reseteo de sanrioLayer
+        }
+
+        setMode('bronze');
+
+        function spinWheel() {
+            if (!currentMode) return alert("Selecciona un modo");
+            spinBtn.disabled = true;
+            resultBox.classList.remove('show');
+            ticketImg.style.display = 'none';
+
+            const segmentCount = currentPrizes.length;
+            const segmentAngle = 360 / segmentCount;
+            const winningIndex = Math.floor(Math.random() * segmentCount); 
+            const winningSegmentStartAngle = winningIndex * segmentAngle;
+            const randomOffset = Math.floor(Math.random() * (segmentAngle - 10)) + 5; 
+            
+            const targetAngle = winningSegmentStartAngle + randomOffset;
+            const extraSpins = 5 * 360; 
+            const finalRotation = extraSpins + (360 - targetAngle);
+
+            wheelRotation += finalRotation;
+            wheel.style.transform = `rotate(${wheelRotation}deg)`;
+
+            setTimeout(() => {
+                showResult(currentPrizes[winningIndex]);
+            }, 4000);
+        }
+
+        function showResult(prize) {
+            prizeText.innerText = prize;
+            resultBox.classList.add('show');
+            spinBtn.disabled = false;
+
+            if(currentMode === 'diamond' && prize.includes("TICKET")) {
+                ticketImg.style.display = 'block';
+            }
+
+            triggerConfetti();
+            // Se eliminó la llamada a showSanrio()
+        }
+
+        function triggerConfetti() {
+            var duration = 3000;
+            var end = Date.now() + duration;
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#bd00ff', '#00ffcc', '#ffffff'] 
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#bd00ff', '#00ffcc', '#ffffff']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Se eliminó la función showSanrio()
+    </script>
+</body>
+</html>
